@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2 } from "lucide-react";
@@ -10,7 +11,7 @@ interface BlackHoleZoneProps {
   swallowedTask: Task | null;
 }
 
-export function BlackHoleZone({ isActive, swallowedTask }: BlackHoleZoneProps) {
+export const BlackHoleZone = memo(function BlackHoleZone({ isActive, swallowedTask }: BlackHoleZoneProps) {
   const { setNodeRef } = useDroppable({
     id: "blackhole",
   });
@@ -72,4 +73,4 @@ export function BlackHoleZone({ isActive, swallowedTask }: BlackHoleZoneProps) {
       </AnimatePresence>
     </div>
   );
-}
+});

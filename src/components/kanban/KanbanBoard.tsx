@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -40,12 +40,24 @@ const columns = [
 ];
 
 export function KanbanBoard() {
-  const { tasks, setTasks } = useDemoStore();
+  const tasks = useDemoStore((state) => state.tasks);
+  const setTasks = useDemoStore((state) => state.setTasks);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [blackHoleActive, setBlackHoleActive] = useState(false);
   const [swallowedTask, setSwallowedTask] = useState<Task | null>(null);
-  const { addToast } = useToastStore();
+  const addToast = useToastStore((state) => state.addToast);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const tasksByColumn = useMemo(() => {
+    const map = new Map<string, Task[]>();
+    columns.forEach(col => map.set(col.id, []));
+    tasks.forEach(task => {
+      if (map.has(task.columnId)) {
+        map.get(task.columnId)!.push(task);
+      }
+    });
+    return map;
+  }, [tasks]);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -98,7 +110,8 @@ export function KanbanBoard() {
       const overIndex = tasks.findIndex((t) => t.id === overId);
 
       const newTasks = [...tasks];
-      newTasks[activeIndex].columnId = newTasks[overIndex].columnId;
+      // Create a shallow copy of the task object to avoid mutating the state directly
+      newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: newTasks[overIndex].columnId };
       setTasks(arrayMove(newTasks, activeIndex, overIndex));
     }
 
@@ -106,7 +119,8 @@ export function KanbanBoard() {
     if (isOverColumn && activeTask.columnId !== isOverColumn.id) {
       const activeIndex = tasks.findIndex((t) => t.id === activeId);
       const newTasks = [...tasks];
-      newTasks[activeIndex].columnId = isOverColumn.id;
+      // Create a shallow copy of the task object to avoid mutating the state directly
+      newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: isOverColumn.id };
       setTasks(arrayMove(newTasks, activeIndex, newTasks.length - 1));
     }
   };
@@ -153,7 +167,7 @@ export function KanbanBoard() {
             <div key={col.id} className="snap-start w-[300px] flex-shrink-0">
               <Column
                 column={col}
-                tasks={tasks.filter((t) => t.columnId === col.id)}
+                tasks={tasksByColumn.get(col.id) || []}
               />
             </div>
           ))}

@@ -13,7 +13,7 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Matter.Engine | null>(null);
   const runnerRef = useRef<Matter.Runner | null>(null);
-  const bodiesMapRef = useRef<Map<HTMLElement, Matter.Body>>(new Map());
+  const bodiesMapRef = useRef<Map<HTMLElement, { body: Matter.Body, width: number, height: number }>>(new Map());
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -40,7 +40,8 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
     Matter.World.add(world, [ground, wallLeft, wallRight, ceiling]);
 
     // Create bodies for elements
-    const bodiesMap = new Map<HTMLElement, Matter.Body>();
+    // Cache dimensions to avoid layout thrashing during requestAnimationFrame
+    const bodiesMap = new Map<HTMLElement, { body: Matter.Body, width: number, height: number }>();
     const bodies: Matter.Body[] = [];
 
     elements.forEach((el) => {
@@ -66,7 +67,7 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
         density: 0.005,
       });
 
-      bodiesMap.set(el, body);
+      bodiesMap.set(el, { body, width: rect.width, height: rect.height });
       bodies.push(body);
     });
 
@@ -93,8 +94,9 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
 
     // Render Loop (sync DOM with Matter.js bodies)
     const updateDOM = () => {
-      bodiesMap.forEach((body, el) => {
-        el.style.transform = `translate(${body.position.x - el.offsetWidth / 2}px, ${body.position.y - el.offsetHeight / 2}px) rotate(${body.angle}rad)`;
+      bodiesMap.forEach(({ body, width, height }, el) => {
+        // Use translate3d to enforce GPU acceleration and cache width/height to avoid layout thrashing
+        el.style.transform = `translate3d(${body.position.x - width / 2}px, ${body.position.y - height / 2}px, 0) rotate(${body.angle}rad)`;
       });
       rafRef.current = requestAnimationFrame(updateDOM);
     };
@@ -106,7 +108,7 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
       Matter.Runner.stop(runner);
       Matter.Engine.clear(engine);
       // Reset DOM elements
-      bodiesMap.forEach((body, el) => {
+      bodiesMap.forEach((_, el) => {
         el.style.position = '';
         el.style.top = '';
         el.style.left = '';
