@@ -41,7 +41,8 @@ const columns = [
 
 export function KanbanBoard() {
   const tasks = useDemoStore((state) => state.tasks);
-  const setTasks = useDemoStore((state) => state.setTasks);
+  const reorderTasks = useDemoStore((state) => state.reorderTasks);
+  const removeTask = useDemoStore((state) => state.removeTask);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [blackHoleActive, setBlackHoleActive] = useState(false);
   const [swallowedTask, setSwallowedTask] = useState<Task | null>(null);
@@ -112,7 +113,7 @@ export function KanbanBoard() {
       const newTasks = [...tasks];
       // Create a shallow copy of the task object to avoid mutating the state directly
       newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: newTasks[overIndex].columnId };
-      setTasks(arrayMove(newTasks, activeIndex, overIndex));
+      reorderTasks(arrayMove(newTasks, activeIndex, overIndex));
     }
 
     const isOverColumn = columns.find((c) => c.id === overId);
@@ -121,19 +122,25 @@ export function KanbanBoard() {
       const newTasks = [...tasks];
       // Create a shallow copy of the task object to avoid mutating the state directly
       newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: isOverColumn.id };
-      setTasks(arrayMove(newTasks, activeIndex, newTasks.length - 1));
+      reorderTasks(arrayMove(newTasks, activeIndex, newTasks.length - 1));
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     
+    if (!over) {
+      setActiveTask(null);
+      setBlackHoleActive(false);
+      return;
+    }
+
     if (over && over.id === "blackhole") {
       // Swallowed by black hole!
       const taskToDelete = tasks.find(t => t.id === active.id);
       if (taskToDelete) {
         setSwallowedTask(taskToDelete);
-        setTasks(tasks.filter((t) => t.id !== active.id));
+        removeTask(String(active.id));
         
         // Add toast and play sound
         playBlackHoleSound();
@@ -146,7 +153,7 @@ export function KanbanBoard() {
     } else if (active.id !== over?.id) {
       const activeIndex = tasks.findIndex((t) => t.id === active.id);
       const overIndex = tasks.findIndex((t) => t.id === over?.id);
-      setTasks(arrayMove(tasks, activeIndex, overIndex));
+      reorderTasks(arrayMove(tasks, activeIndex, overIndex));
     }
 
     setActiveTask(null);

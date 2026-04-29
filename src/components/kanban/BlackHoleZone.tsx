@@ -54,6 +54,7 @@ export const BlackHoleZone = memo(function BlackHoleZone({ isActive, swallowedTa
       <AnimatePresence>
         {swallowedTask && (
           <motion.div
+            key={swallowedTask.id}
             initial={{ scale: 1, opacity: 1, rotate: 0, filter: "brightness(1) blur(0px)" }}
             animate={{ scale: 0, opacity: 0, rotate: 1080, filter: "brightness(2) blur(8px)" }}
             exit={{ opacity: 0 }}

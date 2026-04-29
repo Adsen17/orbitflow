@@ -75,7 +75,7 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
     bodiesMapRef.current = bodiesMap;
 
     // Add mouse interaction
-    const mouse = Matter.Mouse.create(document.body);
+    const mouse = Matter.Mouse.create(container);
     const mouseConstraint = Matter.MouseConstraint.create(engine, {
       mouse: mouse,
       constraint: {
@@ -95,6 +95,12 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
     // Render Loop (sync DOM with Matter.js bodies)
     const updateDOM = () => {
       bodiesMap.forEach(({ body, width, height }, el) => {
+        if (!document.body.contains(el)) {
+          // Element was removed from DOM (e.g. deleted), remove its physics body
+          Matter.World.remove(world, body);
+          bodiesMap.delete(el);
+          return;
+        }
         // Use translate3d to enforce GPU acceleration and cache width/height to avoid layout thrashing
         el.style.transform = `translate3d(${body.position.x - width / 2}px, ${body.position.y - height / 2}px, 0) rotate(${body.angle}rad)`;
       });
@@ -106,6 +112,8 @@ export function GravityController({ isActive, children, selector = ".gravity-ite
       // Cleanup
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       Matter.Runner.stop(runner);
+      Matter.Mouse.clearSourceEvents(mouse);
+      Matter.World.clear(world, false);
       Matter.Engine.clear(engine);
       // Reset DOM elements
       bodiesMap.forEach((_, el) => {
