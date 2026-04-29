@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -40,12 +40,25 @@ const columns = [
 ];
 
 export function KanbanBoard() {
-  const { tasks, setTasks } = useDemoStore();
+  const tasks = useDemoStore((state) => state.tasks);
+  const reorderTasks = useDemoStore((state) => state.reorderTasks);
+  const removeTask = useDemoStore((state) => state.removeTask);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [blackHoleActive, setBlackHoleActive] = useState(false);
   const [swallowedTask, setSwallowedTask] = useState<Task | null>(null);
-  const { addToast } = useToastStore();
+  const addToast = useToastStore((state) => state.addToast);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const tasksByColumn = useMemo(() => {
+    const map = new Map<string, Task[]>();
+    columns.forEach(col => map.set(col.id, []));
+    tasks.forEach(task => {
+      if (map.has(task.columnId)) {
+        map.get(task.columnId)!.push(task);
+      }
+    });
+    return map;
+  }, [tasks]);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -98,28 +111,36 @@ export function KanbanBoard() {
       const overIndex = tasks.findIndex((t) => t.id === overId);
 
       const newTasks = [...tasks];
-      newTasks[activeIndex].columnId = newTasks[overIndex].columnId;
-      setTasks(arrayMove(newTasks, activeIndex, overIndex));
+      // Create a shallow copy of the task object to avoid mutating the state directly
+      newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: newTasks[overIndex].columnId };
+      reorderTasks(arrayMove(newTasks, activeIndex, overIndex));
     }
 
     const isOverColumn = columns.find((c) => c.id === overId);
     if (isOverColumn && activeTask.columnId !== isOverColumn.id) {
       const activeIndex = tasks.findIndex((t) => t.id === activeId);
       const newTasks = [...tasks];
-      newTasks[activeIndex].columnId = isOverColumn.id;
-      setTasks(arrayMove(newTasks, activeIndex, newTasks.length - 1));
+      // Create a shallow copy of the task object to avoid mutating the state directly
+      newTasks[activeIndex] = { ...newTasks[activeIndex], columnId: isOverColumn.id };
+      reorderTasks(arrayMove(newTasks, activeIndex, newTasks.length - 1));
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     
+    if (!over) {
+      setActiveTask(null);
+      setBlackHoleActive(false);
+      return;
+    }
+
     if (over && over.id === "blackhole") {
       // Swallowed by black hole!
       const taskToDelete = tasks.find(t => t.id === active.id);
       if (taskToDelete) {
         setSwallowedTask(taskToDelete);
-        setTasks(tasks.filter((t) => t.id !== active.id));
+        removeTask(String(active.id));
         
         // Add toast and play sound
         playBlackHoleSound();
@@ -132,7 +153,7 @@ export function KanbanBoard() {
     } else if (active.id !== over?.id) {
       const activeIndex = tasks.findIndex((t) => t.id === active.id);
       const overIndex = tasks.findIndex((t) => t.id === over?.id);
-      setTasks(arrayMove(tasks, activeIndex, overIndex));
+      reorderTasks(arrayMove(tasks, activeIndex, overIndex));
     }
 
     setActiveTask(null);
@@ -153,7 +174,7 @@ export function KanbanBoard() {
             <div key={col.id} className="snap-start w-[300px] flex-shrink-0">
               <Column
                 column={col}
-                tasks={tasks.filter((t) => t.columnId === col.id)}
+                tasks={tasksByColumn.get(col.id) || []}
               />
             </div>
           ))}

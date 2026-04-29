@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Task } from "./KanbanBoard";
@@ -10,10 +11,12 @@ interface ColumnProps {
   tasks: Task[];
 }
 
-export function Column({ column, tasks }: ColumnProps) {
+export const Column = memo(function Column({ column, tasks }: ColumnProps) {
   const { setNodeRef } = useDroppable({
     id: column.id,
   });
+
+  const taskIds = useMemo(() => tasks.map(t => t.id), [tasks]);
 
   return (
     <div className="flex flex-col w-80 shrink-0">
@@ -28,7 +31,7 @@ export function Column({ column, tasks }: ColumnProps) {
         ref={setNodeRef}
         className="flex-1 bg-card/30 border border-border/50 rounded-2xl p-3 flex flex-col gap-3 min-h-[150px]"
       >
-        <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
           {tasks.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-border/50 rounded-2xl">
               <p className="text-sm text-muted">No tasks in this column</p>
@@ -42,4 +45,4 @@ export function Column({ column, tasks }: ColumnProps) {
       </div>
     </div>
   );
-}
+});

@@ -58,6 +58,9 @@ interface DemoState {
   projects: Project[];
   setTasks: (tasks: Task[]) => void;
   addTask: (task: Omit<Task, 'id'>) => void;
+  removeTask: (taskId: string) => void;
+  updateTaskColumn: (taskId: string, newColumnId: string) => void;
+  reorderTasks: (newTasks: Task[]) => void;
   addProject: (project: Omit<Project, 'id' | 'progress' | 'tasksCount' | 'status' | 'color'>) => void;
   resetWorkspace: () => void;
 }
@@ -69,6 +72,15 @@ export const useDemoStore = create<DemoState>((set) => ({
   addTask: (task) => set((state) => ({
     tasks: [...state.tasks, { ...task, id: Math.random().toString(36).substring(2, 9) }]
   })),
+  removeTask: (taskId) => set((state) => ({
+    tasks: state.tasks.filter((t) => t.id !== taskId)
+  })),
+  updateTaskColumn: (taskId, newColumnId) => set((state) => ({
+    tasks: state.tasks.map((t) =>
+      t.id === taskId ? { ...t, columnId: newColumnId } : t
+    )
+  })),
+  reorderTasks: (newTasks) => set({ tasks: newTasks }),
   addProject: (project) => set((state) => ({
     projects: [...state.projects, {
       ...project,

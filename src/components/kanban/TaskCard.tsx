@@ -1,11 +1,12 @@
 "use client";
 
+import { memo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Task } from "./KanbanBoard";
 import { GripVertical, MoreHorizontal } from "lucide-react";
 
-export function TaskCard({ task }: { task: Task }) {
+export const TaskCard = memo(function TaskCard({ task }: { task: Task }) {
   const {
     attributes,
     listeners,
@@ -16,7 +17,7 @@ export function TaskCard({ task }: { task: Task }) {
   } = useSortable({ id: task.id, data: { type: "Task", task } });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
   };
 
@@ -67,4 +68,4 @@ export function TaskCard({ task }: { task: Task }) {
       </div>
     </div>
   );
-}
+});
